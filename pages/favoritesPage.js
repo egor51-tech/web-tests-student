@@ -8,9 +8,7 @@ export class FavoritesPage extends BasePage {
     this.searchInput = page.getByPlaceholder(/поиск|искать|что ищем/i).or(
       page.locator('input[type="search"]')
     );
-    this.cards = page.locator('[class*="card"], article, [data-testid*="card"]').filter({
-      has: page.locator('img, [class*="photo"]'),
-    });
+    this.cards = page.locator('[class*="card"], article, [data-testid*="card"], [data-marker*="card"]');
   }
 
   async open() {
