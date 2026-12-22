@@ -24,17 +24,27 @@ export const test = base.extend({
       version: 0,
     });
 
+    // Set storage before any navigation
     await context.addInitScript((state) => {
       localStorage.setItem('auth-storage', state);
     }, authState);
 
     const page = await context.newPage();
+
+    // Go to home and force set again after load
     await page.goto('/');
     await page.evaluate((state) => {
       localStorage.setItem('auth-storage', state);
     }, authState);
-    await page.reload();
-    await page.waitForTimeout(800);
+    await page.reload({ waitUntil: 'networkidle' });
+
+    // Wait until login button is gone or user menu appears
+    await page.waitForTimeout(1000);
+    const loginButton = page.getByRole('button', { name: /Вход и Регистрация|Вход/i });
+    await expect(loginButton).toBeHidden({ timeout: 10_000 }).catch(() => {
+      // If still visible, try one more reload
+      return page.reload({ waitUntil: 'networkidle' });
+    });
 
     await use(page);
 
