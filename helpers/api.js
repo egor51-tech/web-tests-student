@@ -6,7 +6,7 @@ import { loginViaApi } from './auth.js';
 /**
  * Create advertisement via API (multipart).
  * @param {string} token
- * @param {object} data - { title, description, price?, quantity?, photoPath }
+ * @param {object} data
  * @returns {Promise<object>} created ad
  */
 export async function createAdvertisement(token, data) {
@@ -38,11 +38,28 @@ export async function createAdvertisement(token, data) {
 }
 
 /**
- * Delete advertisement by id.
- * @param {string} token
- * @param {string} id
+ * Get advertisement by id (to verify owner before delete).
  */
-export async function deleteAdvertisement(token, id) {
+export async function getAdvertisement(token, id) {
+  const response = await fetch(`${BASE_URL}/api/v1/advertisement?id=${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) return null;
+  return response.json();
+}
+
+/**
+ * Delete advertisement by id (only if owner matches).
+ */
+export async function deleteAdvertisement(token, id, expectedOwnerId) {
+  if (expectedOwnerId) {
+    const ad = await getAdvertisement(token, id);
+    if (!ad || ad.user_id !== expectedOwnerId) {
+      console.warn(`Skip delete ${id}: owner mismatch or not found`);
+      return;
+    }
+  }
+
   const response = await fetch(`${BASE_URL}/api/v1/advertisement?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: {
@@ -50,7 +67,6 @@ export async function deleteAdvertisement(token, id) {
     },
   });
 
-  // 204 or 404 are both fine for cleanup
   if (!response.ok && response.status !== 404) {
     const text = await response.text();
     console.warn(`Delete ad ${id} failed: ${response.status} ${text}`);
@@ -58,43 +74,14 @@ export async function deleteAdvertisement(token, id) {
 }
 
 /**
- * Add favorite via API.
- */
-export async function addFavorite(token, advertisementId) {
-  const response = await fetch(`${BASE_URL}/api/v1/favorites`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ advertisement_id: advertisementId }),
-  });
-
-  if (!response.ok && response.status !== 409) {
-    const text = await response.text();
-    throw new Error(`Add favorite failed: ${response.status} ${text}`);
-  }
-  return response.status === 201 ? response.json() : null;
-}
-
-/**
- * Remove favorite via API.
- */
-export async function removeFavorite(token, adId) {
-  const response = await fetch(`${BASE_URL}/api/v1/favorites/${encodeURIComponent(adId)}`, {
-    method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  // ignore errors for cleanup
-}
-
-/**
  * Helper that logs in, creates one or more ads, and returns cleanup function.
+ * Token is correctly extracted from loginViaApi result.
  */
 export async function createTestAds(count = 1, overrides = {}) {
-  const token = await loginViaApi();
+  const loginData = await loginViaApi();
+  const token = loginData.token;
+  const ownerId = loginData.user?.id;
+
   const ads = [];
   const unique = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -111,9 +98,9 @@ export async function createTestAds(count = 1, overrides = {}) {
 
   const cleanup = async () => {
     for (const ad of ads) {
-      await deleteAdvertisement(token, ad.id);
+      await deleteAdvertisement(token, ad.id, ownerId);
     }
   };
 
-  return { token, ads, cleanup };
+  return { token, ownerId, ads, cleanup };
 }
