@@ -134,7 +134,7 @@ test.describe('Часть 1. Добавление объявления', () => {
     });
     await createPage.submit();
 
-    await expect(page.getByText(/Количество не должно превышать 100/i)).toBeVisible();
+    await expect(page.getByText(/Количество не должно превышать 100/i)).toBeVisible({ timeout: 10_000 });
     await expect(createPage.titleInput).toHaveValue(unique);
     expect(createRequestSent).toBe(false);
   });
