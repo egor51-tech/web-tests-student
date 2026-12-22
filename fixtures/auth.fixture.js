@@ -1,49 +1,36 @@
 import { test as base, expect } from '@playwright/test';
-import { loginViaApi } from '../helpers/auth.js';
 import { BASE_URL, requireCredentials } from '../configs/environment.js';
 
 export const test = base.extend({
   /**
-   * Authenticated page: logs in via API and injects session into localStorage.
+   * Authenticated page: performs real UI login.
+   * More reliable than localStorage injection for this app.
    */
   authedPage: async ({ browser }, use) => {
     requireCredentials();
-    const loginData = await loginViaApi();
-    const { token, user } = loginData;
 
     const context = await browser.newContext({
       baseURL: BASE_URL,
     });
 
-    const authState = JSON.stringify({
-      state: {
-        user: user || null,
-        token,
-      },
-      version: 0,
-    });
-
     const page = await context.newPage();
 
-    // Navigate to the site first
+    // Go to home and open login modal
     await page.goto('/');
+    const loginBtn = page.getByRole('button', { name: /Вход и Регистрация|Вход/i }).first();
+    await loginBtn.click();
 
-    // Inject auth state
-    await page.evaluate((state) => {
-      localStorage.setItem('auth-storage', state);
-    }, authState);
+    // Fill credentials
+    await page.getByPlaceholder(/email|почта|логин/i).or(page.getByLabel(/email|почта/i)).fill(process.env.E2E_USER_EMAIL);
+    await page.getByPlaceholder(/пароль|password/i).or(page.getByLabel(/пароль|password/i)).fill(process.env.E2E_USER_PASSWORD);
 
-    // Reload and wait for network to settle
-    await page.reload({ waitUntil: 'networkidle' });
+    // Submit login
+    const submitLogin = page.getByRole('button', { name: /войти|вход|login/i }).first();
+    await submitLogin.click();
 
-    // Extra wait for client-side store hydration
-    await page.waitForTimeout(2000);
-
-    // Optional debug: check that storage was set
-    const stored = await page.evaluate(() => localStorage.getItem('auth-storage'));
-    if (!stored || !stored.includes(token.slice(0, 10))) {
-      console.warn('Auth storage may not have been applied correctly');
-    }
+    // Wait until login modal disappears and we are logged in
+    await expect(page.getByRole('button', { name: /Вход и Регистрация/i })).toBeHidden({ timeout: 15_000 });
+    await page.waitForTimeout(1000);
 
     await use(page);
 
