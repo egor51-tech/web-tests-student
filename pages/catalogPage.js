@@ -4,7 +4,7 @@ export class CatalogPage extends BasePage {
   constructor(page) {
     super(page);
     this.searchInput = page.getByPlaceholder(/Что ищем/i);
-    this.cards = page.locator('article, [class*="card"]').filter({ has: page.locator('img') });
+    this.cards = page.locator('article, [class*="card"], [data-marker*="card"]');
   }
 
   async open() {
@@ -15,6 +15,7 @@ export class CatalogPage extends BasePage {
     await this.searchInput.fill(query);
     await this.searchInput.press('Enter');
     await this.page.waitForLoadState('networkidle').catch(() => {});
+    await this.page.waitForTimeout(800);
   }
 
   cardByTitle(title) {
@@ -26,8 +27,14 @@ export class CatalogPage extends BasePage {
   }
 
   heartOnCard(title) {
-    // Find the card containing the title and its heart button
     const card = this.page.locator('article, [class*="card"], [data-marker*="card"]').filter({ hasText: title }).first();
-    return card.locator('button').filter({ has: this.page.locator('svg') }).or(card.locator('[data-marker*="heart"], [aria-label*="избранн"]')).first();
+    // Try several common heart/favorite button patterns
+    return card.locator('button').filter({
+      has: this.page.locator('svg')
+    }).or(
+      card.locator('[data-marker*="favorite"], [data-marker*="heart"], [aria-label*="избранн"], [aria-label*="heart"]')
+    ).or(
+      card.locator('button').last()
+    ).first();
   }
 }
