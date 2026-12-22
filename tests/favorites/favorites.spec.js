@@ -79,9 +79,16 @@ test.describe('Часть 2. Работа с избранным', () => {
       await fav.open();
       await expect(page.getByText(ad.title, { exact: true })).toBeVisible();
 
-      // Click heart to remove
-      const card = page.locator('article, [class*="card"]').filter({ hasText: ad.title }).first();
-      const heartInFav = card.locator('button').filter({ has: page.locator('svg') }).first();
+      // Click heart to remove — more robust locator
+      const card = page.locator('article, [class*="card"], [data-marker*="card"]').filter({ hasText: ad.title }).first();
+      const heartInFav = card.locator('button').filter({
+        has: page.locator('svg')
+      }).or(
+        card.locator('[data-marker*="favorite"], [data-marker*="heart"], [aria-label*="избранн"]')
+      ).or(
+        card.locator('button').last()
+      ).first();
+      await expect(heartInFav).toBeVisible({ timeout: 10_000 });
       await heartInFav.click();
 
       await expect(fav.emptyMessage).toBeVisible({ timeout: 10_000 });
