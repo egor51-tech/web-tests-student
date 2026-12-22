@@ -25,19 +25,25 @@ export const test = base.extend({
 
     const page = await context.newPage();
 
-    // Navigate first so we are on the correct origin
+    // Navigate to the site first
     await page.goto('/');
 
-    // Set localStorage after the page has loaded on the target origin
+    // Inject auth state
     await page.evaluate((state) => {
       localStorage.setItem('auth-storage', state);
     }, authState);
 
-    // Reload to apply the auth state
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    // Reload and wait for network to settle
+    await page.reload({ waitUntil: 'networkidle' });
 
-    // Give the app a moment to hydrate the store
-    await page.waitForTimeout(1500);
+    // Extra wait for client-side store hydration
+    await page.waitForTimeout(2000);
+
+    // Optional debug: check that storage was set
+    const stored = await page.evaluate(() => localStorage.getItem('auth-storage'));
+    if (!stored || !stored.includes(token.slice(0, 10))) {
+      console.warn('Auth storage may not have been applied correctly');
+    }
 
     await use(page);
 
