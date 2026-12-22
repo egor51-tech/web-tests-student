@@ -20,9 +20,9 @@ export const test = base.extend({
     const loginBtn = page.getByRole('button', { name: /Вход и Регистрация|Вход/i }).first();
     await loginBtn.click();
 
-    // Fill credentials
-    await page.getByPlaceholder(/email|почта|логин/i).or(page.getByLabel(/email|почта/i)).fill(process.env.E2E_USER_EMAIL);
-    await page.getByPlaceholder(/пароль|password/i).or(page.getByLabel(/пароль|password/i)).fill(process.env.E2E_USER_PASSWORD);
+    // Fill credentials with precise locators
+    await page.locator('#login-email, [data-marker="email-input"], input[type="email"]').first().fill(process.env.E2E_USER_EMAIL);
+    await page.locator('#login-password, [data-marker="password-input"], input[type="password"]').first().fill(process.env.E2E_USER_PASSWORD);
 
     // Submit login
     const submitLogin = page.getByRole('button', { name: /войти|вход|login/i }).first();
