@@ -27,7 +27,7 @@ export class CatalogPage extends BasePage {
 
   heartOnCard(title) {
     // Find the card containing the title and its heart button
-    const card = this.page.locator('article, [class*="card"]').filter({ hasText: title }).first();
-    return card.locator('button').filter({ has: this.page.locator('svg') }).first();
+    const card = this.page.locator('article, [class*="card"], [data-marker*="card"]').filter({ hasText: title }).first();
+    return card.locator('button').filter({ has: this.page.locator('svg') }).or(card.locator('[data-marker*="heart"], [aria-label*="избранн"]')).first();
   }
 }
