@@ -31,7 +31,7 @@ test.describe('Часть 2. Работа с избранным', () => {
       // Check that our ad appeared (page may contain other cards)
       await expect(page.getByText(ad.title, { exact: true })).toBeVisible({ timeout: 10_000 });
       // Heart should be selected (we check visibility of card with id or title)
-      await expect(page.locator(`[href*="${ad.id}"], [data-id="${ad.id}"]`).or(page.getByText(ad.title))).toBeVisible();
+      await expect(page.locator(`[href*="${ad.id}"], [data-id="${ad.id}"]`).or(page.getByText(ad.title)).first()).toBeVisible();
     } finally {
       await cleanup();
     }
