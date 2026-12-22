@@ -20,9 +20,11 @@ test.describe('Часть 2. Работа с избранным', () => {
       const catalog = new CatalogPage(page);
       await catalog.open();
       await catalog.search(ad.title);
-
+      await page.waitForTimeout(1000);
       const heart = catalog.heartOnCard(ad.title);
+      await expect(heart).toBeVisible({ timeout: 10_000 });
       await heart.click();
+      await page.waitForTimeout(500);
 
       const fav = new FavoritesPage(page);
       await fav.open();
@@ -43,7 +45,10 @@ test.describe('Часть 2. Работа с избранным', () => {
       const catalog = new CatalogPage(page);
       await catalog.open();
       await catalog.search(ad.title);
+      await page.waitForTimeout(1000);
+      await expect(catalog.heartOnCard(ad.title)).toBeVisible({ timeout: 10_000 });
       await catalog.heartOnCard(ad.title).click();
+      await page.waitForTimeout(500);
 
       const fav = new FavoritesPage(page);
       await fav.open();
@@ -66,7 +71,10 @@ test.describe('Часть 2. Работа с избранным', () => {
       const catalog = new CatalogPage(page);
       await catalog.open();
       await catalog.search(ad.title);
+      await page.waitForTimeout(1000);
+      await expect(catalog.heartOnCard(ad.title)).toBeVisible({ timeout: 10_000 });
       await catalog.heartOnCard(ad.title).click();
+      await page.waitForTimeout(500);
 
       const fav = new FavoritesPage(page);
       await fav.open();
