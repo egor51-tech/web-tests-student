@@ -17,19 +17,23 @@ export const test = base.extend({
 
     // Go to home and open login modal
     await page.goto('/');
-    const loginBtn = page.getByRole('button', { name: /Вход и Регистрация|Вход/i }).first();
+    const loginBtn = page.getByRole('button', { name: /Вход и Регистрация/i }).first();
     await loginBtn.click();
 
-    // Fill credentials with precise locators
-    await page.locator('#login-email, [data-marker="email-input"], input[type="email"]').first().fill(process.env.E2E_USER_EMAIL);
-    await page.locator('#login-password, [data-marker="password-input"], input[type="password"]').first().fill(process.env.E2E_USER_PASSWORD);
+    // Wait for modal
+    const modal = page.locator('[data-marker="login-modal"]');
+    await expect(modal).toBeVisible();
 
-    // Submit login
-    const submitLogin = page.getByRole('button', { name: /войти|вход|login/i }).first();
+    // Fill credentials with precise locators inside modal
+    await modal.locator('#login-email, input[type="email"]').first().fill(process.env.E2E_USER_EMAIL);
+    await modal.locator('#login-password, input[type="password"]').first().fill(process.env.E2E_USER_PASSWORD);
+
+    // Submit login (button inside the modal)
+    const submitLogin = modal.getByRole('button', { name: /^войти$/i }).or(modal.locator('button[type="submit"]')).first();
     await submitLogin.click();
 
     // Wait until login modal disappears and we are logged in
-    await expect(page.getByRole('button', { name: /Вход и Регистрация/i })).toBeHidden({ timeout: 15_000 });
+    await expect(modal).toBeHidden({ timeout: 15_000 });
     await page.waitForTimeout(1000);
 
     await use(page);
