@@ -30,11 +30,13 @@ export class CreateAdPage extends BasePage {
     if (title !== undefined) await this.titleInput.fill(String(title));
     if (description !== undefined) await this.descriptionInput.fill(String(description));
     if (price !== undefined) await this.priceInput.fill(String(price));
-    if (quantity !== undefined && quantity > 1) {
-      if (await this.quantityToggle.count()) {
+    if (quantity !== undefined) {
+      if (quantity > 1 && (await this.quantityToggle.count())) {
         await this.quantityToggle.click();
       }
-      await this.quantityInput.fill(String(quantity));
+      if (quantity !== 1) {
+        await this.quantityInput.fill(String(quantity));
+      }
     }
     if (photoPath) {
       await this.photoInput.setInputFiles(photoPath);
