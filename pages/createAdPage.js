@@ -31,11 +31,16 @@ export class CreateAdPage extends BasePage {
     if (description !== undefined) await this.descriptionInput.fill(String(description));
     if (price !== undefined) await this.priceInput.fill(String(price));
     if (quantity !== undefined) {
-      if (quantity > 1 && (await this.quantityToggle.count())) {
-        await this.quantityToggle.click();
+      // Toggle "several items" if needed
+      const toggle = this.page.getByText(/Несколько штук в наличии/i);
+      if (quantity > 1 && (await toggle.count())) {
+        await toggle.click();
+        await this.page.waitForTimeout(300);
       }
-      if (quantity !== 1) {
-        await this.quantityInput.fill(String(quantity));
+      // Fill quantity only if the input is visible
+      const qtyInput = this.form.locator('input[name="quantity"], input[type="number"]').nth(1);
+      if (quantity !== 1 && (await qtyInput.isVisible().catch(() => false))) {
+        await qtyInput.fill(String(quantity));
       }
     }
     if (photoPath) {
