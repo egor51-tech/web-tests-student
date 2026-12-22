@@ -4,8 +4,7 @@ import { BASE_URL, requireCredentials } from '../configs/environment.js';
 
 export const test = base.extend({
   /**
-   * Authenticated page: logs in via API, injects token into auth-storage,
-   * then opens the site already logged in.
+   * Authenticated page: logs in via API and injects session into localStorage.
    */
   authedPage: async ({ browser }, use) => {
     requireCredentials();
@@ -24,27 +23,21 @@ export const test = base.extend({
       version: 0,
     });
 
-    // Set storage before any navigation
-    await context.addInitScript((state) => {
-      localStorage.setItem('auth-storage', state);
-    }, authState);
-
     const page = await context.newPage();
 
-    // Go to home and force set again after load
+    // Navigate first so we are on the correct origin
     await page.goto('/');
+
+    // Set localStorage after the page has loaded on the target origin
     await page.evaluate((state) => {
       localStorage.setItem('auth-storage', state);
     }, authState);
-    await page.reload({ waitUntil: 'networkidle' });
 
-    // Wait until login button is gone or user menu appears
-    await page.waitForTimeout(1000);
-    const loginButton = page.getByRole('button', { name: /Вход и Регистрация|Вход/i });
-    await expect(loginButton).toBeHidden({ timeout: 10_000 }).catch(() => {
-      // If still visible, try one more reload
-      return page.reload({ waitUntil: 'networkidle' });
-    });
+    // Reload to apply the auth state
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    // Give the app a moment to hydrate the store
+    await page.waitForTimeout(1500);
 
     await use(page);
 
